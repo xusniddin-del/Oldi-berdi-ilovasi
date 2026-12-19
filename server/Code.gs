@@ -62,7 +62,7 @@ function featOk_(a, f) { return feat_()[f] === 'free' || premium_(a).on; }
 const PREM_BADGES_ = ['green', 'gold', 'gem', 'crown'];
 const TX_TYPES = { lend: true, borrow: true, got: true, paid: true };
 const BLOCKABLE = { savePerson: 1, deletePerson: 1, saveTx: 1, deleteTx: 1, shareTx: 1, mirrorConfirm: 1, setCurrency: 1, instMark: 1 };
-const WRITE = { startTrial: 1, instMark: 1, payCreate: 1, payCheck: 1, shareTx: 1, answerConfirm: 1, mirrorConfirm: 1, register: 1, login: 1, logout: 1, saveProfile: 1, setBadge: 1, changePass: 1, setPin: 1, setCurrency: 1, savePerson: 1, deletePerson: 1, saveTx: 1, deleteTx: 1, saveList: 1, deleteList: 1, saveDoc: 1, deleteDoc: 1, setMode: 1, bulkImport: 1, setNotify: 1, redeem: 1, surveyGet: 1, surveySubmit: 1, smsPair: 1, smsPull: 1, smsReport: 1, smsEnqueue: 1, smsCancel: 1, smsUnpair: 1, smsSet: 1, admSmsSet: 1, admSurveySet: 1, admSurveySend: 1, admSetPlan: 1, admTrial: 1, admPass: 1, admLogout: 1, admFeat: 1, admPrices: 1 };
+const WRITE = { startTrial: 1, instMark: 1, payCreate: 1, payCheck: 1, shareTx: 1, answerConfirm: 1, mirrorConfirm: 1, register: 1, login: 1, logout: 1, saveProfile: 1, setBadge: 1, changePass: 1, setPin: 1, setCurrency: 1, savePerson: 1, deletePerson: 1, saveTx: 1, deleteTx: 1, saveList: 1, deleteList: 1, saveDoc: 1, deleteDoc: 1, setMode: 1, bulkImport: 1, setNotify: 1, redeem: 1, surveyGet: 1, surveySubmit: 1, smsPair: 1, smsPull: 1, smsReport: 1, smsEnqueue: 1, smsCancel: 1, smsUnpair: 1, smsSet: 1, admSmsSet: 1, admAdminSet: 1, admSurveySet: 1, admSurveySend: 1, admSetPlan: 1, admTrial: 1, admPass: 1, admLogout: 1, admFeat: 1, admPrices: 1 };
 
 /* ---------- one-time setup ---------- */
 function setup() {
@@ -207,7 +207,7 @@ function pub_(a) {
 }
 /* Biznes tarif muddati: '' — yo'q, 'ha' — muddatsiz, aks holda sana */
 function bizUntil_(a) {
-  if (a.phone && a.phone === adminPhone_()) return 'ha';
+  if (a.phone && isAdmPhone_(a.phone)) return 'ha';
   const v = String(a.biz || '').trim().toLowerCase();
   let paid = '';
   if (v && v !== '0' && v !== "yo'q" && v !== 'no') {
@@ -233,7 +233,7 @@ function premium_(a) {
   return p;
 }
 function premiumBase_(a) {
-  if (a.phone && a.phone === adminPhone_()) return { on: true, until: '' };
+  if (a.phone && isAdmPhone_(a.phone)) return { on: true, until: '' };
   const td = today_(), v = String(a.premium || '').trim().toLowerCase();
   let paidUntil = '';
   if (v && v !== '0' && v !== "yo'q" && v !== 'yoq' && v !== 'no') {
@@ -925,12 +925,16 @@ function tg_(method, payload) {
 }
 function send_(chat, text, extra) { return tg_('sendMessage', Object.assign({ chat_id: chat, text: text, parse_mode: 'HTML', disable_web_page_preview: true }, extra || {})); }
 function accByChat_(chat) { return all_('Accounts').filter(function (x) { return x.tg && x.tg === String(chat); })[0]; }
-function adminChat_() { const a = all_('Accounts').filter(function (x) { return x.phone === adminPhone_() && x.tg; })[0]; return a ? a.tg : ''; }
+/* Adminlar: Meta 'admins' (admin paneldagi «Adminlar» bo'limi). Ro'yxat bo'sh bo'lsa — ADMIN_PHONE */
+function admPhones_() { let l = []; try { l = JSON.parse(meta_('admins') || '[]'); } catch (e) {} l = (l || []).map(normPhone_).filter(function (p) { return p.length >= 12; }); return l.length ? l : [adminPhone_()]; }
+function isAdmPhone_(p) { return !!p && admPhones_().indexOf(normPhone_(p)) >= 0; }
+function adminTgs_() { const ph = admPhones_(), out = []; const ex = String(prop_('ADMIN_TG') || '').replace(/\D/g, ''); if (ex) out.push(ex); all_('Accounts').forEach(function (x) { if (x.tg && ph.indexOf(x.phone) >= 0) { const t = String(x.tg).replace(/\D/g, ''); if (t && out.indexOf(t) < 0) out.push(t); } }); return out; }
+function adminChat_() { const a = all_('Accounts').filter(function (x) { return x.phone === admPhones_()[0] && x.tg; })[0]; return a ? a.tg : ''; }
 /* admin Telegram ID: ADMIN_TG yoki ADMIN_PHONE akkauntiga ulangan Telegram */
 function adminTg_() { return String(prop_('ADMIN_TG') || adminChat_() || '').replace(/\D/g, ''); }
-function isAdminChat_(chat) { const t = adminTg_(); return !!t && String(chat) === t; }
+function isAdminChat_(chat) { return !!chat && adminTgs_().indexOf(String(chat)) >= 0; }
 function notifyTg_(accId, text, extra) { if (!prop_('TG_TOKEN')) return; const a = all_('Accounts').filter(function (x) { return x.id === accId; })[0]; if (a && a.tg) send_(a.tg, text, extra); }
-function notifyAdmin_(text) { if (!prop_('TG_TOKEN')) return; const c = adminTg_(); if (c) send_(c, text); }
+function notifyAdmin_(text) { if (!prop_('TG_TOKEN')) return; adminTgs_().forEach(function (c) { send_(c, text); }); }
 
 function kbMain_() { return { keyboard: [[{ text: '💎 Premium' }, { text: '📊 Hisobim' }], [{ text: '📱 Ilovani ochish' }, { text: 'ℹ️ Ilova haqida' }], [{ text: '❓ Yordam' }]], resize_keyboard: true, is_persistent: true }; }
 function kbLink_() { return { keyboard: [[{ text: '📲 Raqamni yuborish', request_contact: true }], [{ text: 'ℹ️ Ilova haqida' }, { text: '❓ Yordam' }]], resize_keyboard: true, is_persistent: true }; }
@@ -971,10 +975,12 @@ function botUpdate_(u) {
   if (cmd === '/biznes') return botBiz_(chat, a);
   if (text === '💎 Premium' || cmd === '/tarif' || cmd === '/premium') return botPremium_(chat, a);
   if (text === '📊 Hisobim' || cmd === '/holat' || cmd === '/hisob') return botStatus_(chat, a);
-  const ad = adminTg_();
-  if (ad && ad !== chat) {
-    if (!m.text) tg_('forwardMessage', { chat_id: ad, from_chat_id: chat, message_id: m.message_id });
-    send_(ad, '✉️ <b>' + h_(a.name) + '</b> (+' + a.phone + ')\n' + h_(text || '[rasm yoki fayl — yuqorida]') + '\n\n#u' + chat + '\n<i>Javob berish uchun shu xabarga «Reply» qiling</i>');
+  const ads = adminTgs_();
+  if (ads.length && ads.indexOf(String(chat)) < 0) {
+    ads.forEach(function (ad) {
+      if (!m.text) tg_('forwardMessage', { chat_id: ad, from_chat_id: chat, message_id: m.message_id });
+      send_(ad, '✉️ <b>' + h_(a.name) + '</b> (+' + a.phone + ')\n' + h_(text || '[rasm yoki fayl — yuqorida]') + '\n\n#u' + chat + '\n<i>Javob berish uchun shu xabarga «Reply» qiling</i>');
+    });
     send_(chat, '✅ Xabaringiz dasturchiga yuborildi. Javob shu yerga keladi.', { reply_markup: kbMain_() });
   } else send_(chat, 'Quyidagi tugmalardan birini tanlang 👇', { reply_markup: kbMain_() });
 }
@@ -1795,8 +1801,7 @@ function botSetup() {
   tg_('setMyShortDescription', { short_description: 'Qarz daftari: kim qancha qarzdor — telefon, kompyuter va saytda. oldiberdi.uz' });
   tg_('setMyDescription', { description: '📒 Oldi-Berdi — qarz daftari ilovasi.\n\nKimga qancha berdingiz, kimdan qancha oldingiz — hammasi bir joyda, internetda saqlanadi.\n\n📱 Telefon (Android, iPhone)\n💻 Kompyuter (Windows, Mac)\n🌐 Sayt: oldiberdi.uz\n\nBot orqali Premium olasiz, hisobingizni ko\'rasiz va eslatmalar olasiz.' });
   tg_('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilova', web_app: { url: appUrl_() } } });
-  const adm = adminTg_();
-  if (adm) tg_('setMyCommands', { scope: { type: 'chat', chat_id: Number(adm) }, commands: [{ command: 'admin', description: '🛠 Admin panel' }, { command: 'start', description: 'Boshlash' }, { command: 'stat', description: 'Statistika' }, { command: 'tarif', description: 'Premium narxlari' }, { command: 'holat', description: 'Mening hisobim' }] });
+  adminTgs_().forEach(function (adm) { tg_('setMyCommands', { scope: { type: 'chat', chat_id: Number(adm) }, commands: [{ command: 'admin', description: '🛠 Admin panel' }, { command: 'start', description: 'Boshlash' }, { command: 'stat', description: 'Statistika' }, { command: 'tarif', description: 'Premium narxlari' }, { command: 'holat', description: 'Mening hisobim' }] }); });
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'kunlik') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('kunlik').timeBased().everyDays(1).atHour(9).create();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'kechki') ScriptApp.deleteTrigger(t); });
@@ -1996,7 +2001,7 @@ function admCounts_() {
 function admRow_(a, c) {
   const p = premium_(a);
   return { id: a.id, name: a.name, phone: a.phone, createdAt: Number(a.createdAt) || 0, tg: !!a.tg, t: tariff_(a), until: p.until || '', bizUntil: p.bizUntil || '', canTrial: !!p.canTrial,
-    mode: mode_(a), bizTrial: !!p.bizTrial, lastSeen: a.lastSeen || '', streak: Number(a.streak) || 0, points: Number(a.points) || 0, push: String(a.push) === '1', noSms: String(a.noSms) === '1', lv: mode_(a) === 'biz' ? bizLevel_(Math.floor((c.bm && c.bm[a.id] || 0) / 30 + 0.01)) : stdLevel_(Number(a.earned) || 0), people: c.p[a.id] || 0, tx: c.t[a.id] || 0, last: Math.max(c.last[a.id] || 0, Number(a.createdAt) || 0), admin: a.phone === adminPhone_() };
+    mode: mode_(a), bizTrial: !!p.bizTrial, lastSeen: a.lastSeen || '', streak: Number(a.streak) || 0, points: Number(a.points) || 0, push: String(a.push) === '1', noSms: String(a.noSms) === '1', lv: mode_(a) === 'biz' ? bizLevel_(Math.floor((c.bm && c.bm[a.id] || 0) / 30 + 0.01)) : stdLevel_(Number(a.earned) || 0), people: c.p[a.id] || 0, tx: c.t[a.id] || 0, last: Math.max(c.last[a.id] || 0, Number(a.createdAt) || 0), admin: isAdmPhone_(a.phone) };
 }
 /* Premium yoki Biznes: v = kun soni | 'ha' (muddatsiz) | '0' (o'chirish) */
 function setPlan_(a, kind, v) {
@@ -2125,6 +2130,23 @@ Object.assign(API, {
     const devs = all_('SmsDevices').filter(function (d) { return d.status === 'active' && d.acc !== ADM_SMS_; }).map(function (d) { const a = acc[d.acc] || {}; const c = a.id ? smsCfg_(a) : {}; return { acc: d.acc, name: a.name || '', phone: a.phone || '', shop: bizDoc_(d.acc).shop || '', model: d.model, sim: d.sim, appVer: d.appVer, lastPing: Number(d.lastPing) || 0, online: smsOnline_(d), auto: !!c.auto, limit: c.limit, today: per[d.acc] || { sent: 0, failed: 0, queued: 0 } }; });
     let tot = { sent: 0, failed: 0, queued: 0 }; Object.keys(per).forEach(function (k) { tot.sent += per[k].sent; tot.failed += per[k].failed; tot.queued += per[k].queued; });
     return { cfg: smsGlobal_(), devices: devs, today: tot };
+  },
+  /* ---------- Adminlar ---------- */
+  admAdmins: function (r) {
+    admAuth_(r);
+    const ph = admPhones_(), acc = {}; all_('Accounts').forEach(function (a) { if (ph.indexOf(a.phone) >= 0) acc[a.phone] = a; });
+    return { admins: ph.map(function (p) { const a = acc[p] || {}; return { phone: p, name: a.name || '', shop: a.shop || '', tg: !!a.tg, found: !!a.id }; }) };
+  },
+  admAdminSet: function (r) {
+    const me = admAuth_(r);
+    const p = normPhone_(r.phone || ''); if (p.length < 12) throw new Error("Telefon raqam noto'g'ri");
+    let l = admPhones_().slice();
+    if (r.on) { if (l.indexOf(p) < 0) l.push(p); }
+    else { l = l.filter(function (x) { return x !== p; }); if (!l.length) throw new Error("Kamida bitta admin qolishi kerak"); }
+    setMeta_('admins', JSON.stringify(l));
+    try { const a = all_('Accounts').filter(function (x) { return x.phone === p; })[0]; if (a && a.tg && r.on) { send_(a.tg, '🛠 Siz <b>Oldi-Berdi</b> admini qilib tayinlandingiz. /admin — admin panel.'); tg_('setMyCommands', { scope: { type: 'chat', chat_id: Number(a.tg) }, commands: [{ command: 'admin', description: '🛠 Admin panel' }, { command: 'start', description: 'Boshlash' }] }); } } catch (e) {}
+    try { notifyAdmin_((r.on ? '➕ Yangi admin: +' : '➖ Adminlikdan olindi: +') + p + ' (' + h_(me.first_name || '') + ')'); } catch (e) {}
+    return API.admAdmins(r);
   },
   admSmsSet: function (r) {
     admAuth_(r);
@@ -2283,7 +2305,7 @@ function admSmsText_(tpl, a, vars) {
   const v = Object.assign({ ism: ru ? nm : hon_(nm), bot: botLink_() }, vars || {});
   return str_(String(tpl).replace(/\{(ism|sana|bot)\}/g, function (_, k) { return v[k] !== undefined ? String(v[k]) : ''; }), 900);
 }
-function admSmsOk_(a) { return a && a.phone && a.phone !== adminPhone_() && String(a.noSms) !== '1' && normPhone_(a.phone).length >= 12; }
+function admSmsOk_(a) { return a && a.phone && !isAdmPhone_(a.phone) && String(a.noSms) !== '1' && normPhone_(a.phone).length >= 12; }
 function admSmsPut_(a, text, source) {
   const now = Date.now();
   const q = { id: uid_(), acc: ADM_SMS_, pid: a.id, phone: normPhone_(a.phone), text: str_(text, 900), source: source, status: 'queued', attempts: 0, error: '', createdAt: now, pickedAt: 0, sentAt: 0, deliveredAt: 0, updatedAt: now };
