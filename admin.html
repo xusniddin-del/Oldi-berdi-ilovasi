@@ -408,11 +408,11 @@ function derive(){
 function delta(cur,prev){if(!prev&&!cur)return '<span class="delta eq">0%</span>';if(!prev)return '<span class="delta up">yangi</span>';const p=Math.round((cur-prev)/prev*100);return `<span class="delta ${p>0?'up':p<0?'down':'eq'}">${p>0?'+':''}${p}%</span>`}
 
 /* ---------- render ---------- */
-const TABS=[['home','home','Asosiy'],['users','users','Mijozlar'],['loyal','star','Sodiqlik'],['survey','chart',"So'rovnoma",1],['sms','phone','Avto-SMS',1],['feat','grid','Sozlamalar'],['pays','card',"To'lovlar"],['msg','send','Xabar']];
-const TITLES={home:['Asosiy','Bugungi holat bir qarashda'],users:['Mijozlar',''],feat:['Sozlamalar',"Bo'limlar va narxlar — o'zgarish hammada darhol ishlaydi"],pays:["To'lovlar",'Botdagi Premium va Biznes to\'lovlari'],sms:['Avto-SMS',"Telefon SIM kartasidan avtomatik SMS: Oldi-Berdi nomidan va Biznes do'konlardan"],survey:["So'rovnoma",'Mijozlar fikri, muammolar, video roziligi'],loyal:['Sodiqlik','Ballar, hamkorlar, xabarlar va qaytib kelish'],msg:['Xabar yuborish','Bot orqali mijozlarga e\'lon']};
+const TABS=[['home','home','Asosiy'],['users','users','Mijozlar'],['loyal','star','Sodiqlik'],['survey','chart',"So'rovnoma",1],['sms','phone','Avto-SMS',1],['admins','users','Adminlar',1],['feat','grid','Sozlamalar'],['pays','card',"To'lovlar"],['msg','send','Xabar']];
+const TITLES={admins:['Adminlar',"Admin panel va botdagi admin huquqi kimlarda"],home:['Asosiy','Bugungi holat bir qarashda'],users:['Mijozlar',''],feat:['Sozlamalar',"Bo'limlar va narxlar — o'zgarish hammada darhol ishlaydi"],pays:["To'lovlar",'Botdagi Premium va Biznes to\'lovlari'],sms:['Avto-SMS',"Telefon SIM kartasidan avtomatik SMS: Oldi-Berdi nomidan va Biznes do'konlardan"],survey:["So'rovnoma",'Mijozlar fikri, muammolar, video roziligi'],loyal:['Sodiqlik','Ballar, hamkorlar, xabarlar va qaytib kelish'],msg:['Xabar yuborish','Bot orqali mijozlarga e\'lon']};
 function render(){
   const v=S.tab,d=derive(),att=d.trialEnd.length+d.premEnd.length;
-  const body=v==='home'?vHome(d):v==='users'?vUsers():v==='feat'?vFeat():v==='pays'?vPays():v==='loyal'?vLoyal():v==='survey'?vSurvey():v==='sms'?vSms():vMsg();
+  const body=v==='home'?vHome(d):v==='users'?vUsers():v==='feat'?vFeat():v==='pays'?vPays():v==='loyal'?vLoyal():v==='survey'?vSurvey():v==='sms'?vSms():v==='admins'?vAdmins():vMsg();
   const cnt=k=>k==='users'&&S.users?S.users.length:'';
   const name=S.me&&S.me.name||'Admin';
   $('#app').innerHTML=`<div class="shell">
@@ -460,6 +460,7 @@ function vHome(d){
    <button data-go="msg"><span style="background:var(--sky-bg);color:var(--sky)">${ic('send')}</span>Xabar</button>
    <button data-go="survey"><span style="background:var(--warn-bg);color:var(--warn)">${ic('chart')}</span>So'rovnoma</button>
    <button data-go="sms"><span style="background:var(--pos-bg);color:var(--brand)">${ic('phone')}</span>Avto-SMS</button>
+   <button data-go="admins"><span style="background:var(--sky-bg);color:var(--sky)">${ic('users')}</span>Adminlar</button>
    <button data-qa="prices"><span style="background:var(--warn-bg);color:var(--warn)">${ic('money')}</span>Narxlar</button>
    <button data-go="feat"><span style="background:var(--plum-bg);color:var(--plum)">${ic('grid')}</span>Bo'limlar</button>
   </div>
@@ -810,13 +811,30 @@ function vSmsBiz(){const V=S.sms;if(!V)return `<div class="kpis">${'<div class="
   <button class="btn btn-primary w100" data-smssave="1">Saqlash</button>
   <p class="hint" style="margin:8px 0 0">Limit: 10–150. Oraliq juda qisqa bo'lsa, operator SIM kartani spam deb bloklashi mumkin — 20–30 soniya tavsiya etiladi.</p></div>
  </div></div>`}
+/* ---------- Adminlar ---------- */
+async function loadAdmins(silent){try{S.adm=await api('admAdmins')}catch(e){if(/Noma'lum amal/.test(e.message))S.adm={old:1};else toast(e.message)}if(!silent)render()}
+function vAdmins(){const V=S.adm;if(!V)return `<div class="skel" style="height:260px"></div>`;
+ if(V.old)return `<div class="card empty"><b>Serverni yangilang</b>Bu bo'lim uchun yangi Code.gs kerak.</div>`;
+ const one=V.admins.length<2;
+ return `<div class="set2"><div>
+  <div class="sec"><h2>Adminlar</h2><span class="hint">${V.admins.length} ta</span></div>
+  <div class="card list">${V.admins.map(a=>`<div class="row"><span class="ava" style="background:var(--sky-bg);color:var(--sky)">${ic('users')}</span><div class="mid"><div class="t1">${esc(a.name||'Akkaunt topilmadi')}${a.shop?` <span class="hint">· ${esc(a.shop)}</span>`:''}</div><div class="t2">${fphone(a.phone)} · ${!a.found?"Oldi-Berdi'da ro'yxatdan o'tmagan":a.tg?'Botga ulangan ✓':"Botga ulanmagan — bot ishlamaydi"}</div></div>${one?'':`<button class="btn btn-ghost btn-sm" data-admdel="${a.phone}">Olib tashlash</button>`}</div>`).join('')}</div>
+  <p class="hint" style="margin:8px 2px 0">Admin bo'lishi uchun odam shu raqam bilan Oldi-Berdi'da ro'yxatdan o'tib, botga ulangan bo'lishi kerak.</p>
+ </div><div>
+  <div class="sec"><h2>Admin qo'shish</h2></div>
+  <div class="card pad"><div class="field"><label for="adm-ph">Telefon raqami</label><input class="inp num" id="adm-ph" inputmode="tel" placeholder="+998 90 123 45 67"></div>
+  <button class="btn btn-primary w100" data-admadd="1">Admin qilish</button>
+  <p class="hint" style="margin:8px 0 0">Yangi admin admin panel va botdagi barcha admin huquqlariga ega bo'ladi: mijozlar, to'lovlar, xabarlar, sozlamalar. Kamida bitta admin doim qoladi.</p></div>
+ </div></div>`}
 /* ---------- hodisalar ---------- */
-function go(t){S.tab=t;haptic();if(t==='pays'&&!S.pays)loadPays();if(t==='loyal'&&!S.ly)loadLoyal();if(t==='survey')loadSurvey();if(t==='sms'){loadSms();loadSmsMe()}render();window.scrollTo(0,0)}
+function go(t){S.tab=t;haptic();if(t==='pays'&&!S.pays)loadPays();if(t==='loyal'&&!S.ly)loadLoyal();if(t==='survey')loadSurvey();if(t==='sms'){loadSms();loadSmsMe()}if(t==='admins')loadAdmins();render();window.scrollTo(0,0)}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button,[data-user],[data-pick]');if(!b)return;const d=b.dataset;
   if(d.go){closeSheet(true);go(d.go);return}
-  if(d.reload){reloadAll();if(S.tab==='loyal')loadLoyal();if(S.tab==='survey')loadSurvey();if(S.tab==='sms'){loadSms();loadSmsMe()}return}
+  if(d.reload){reloadAll();if(S.tab==='loyal')loadLoyal();if(S.tab==='survey')loadSurvey();if(S.tab==='sms'){loadSms();loadSmsMe()}if(S.tab==='admins')loadAdmins();return}
   if(d.svrow){svRowSheet(d.svrow);return}
+  if(d.admadd){const p=String(($('#adm-ph')||{}).value||'').replace(/\D/g,'');const ph=p.length===9?'998'+p:p;if(ph.length!==12){toast("Raqamni to'liq yozing");return}if(!await confirmBox('+'+ph+' raqamli odam admin qilinsinmi? U barcha admin huquqlariga ega bo\'ladi.'))return;b.disabled=true;try{S.adm=await api('admAdminSet',{phone:ph,on:true});haptic('ok');toast("Admin qo'shildi");render()}catch(er){toast(er.message);b.disabled=false}return}
+  if(d.admdel){if(!await confirmBox(fphone(d.admdel)+' adminlikdan olinsinmi?'))return;b.disabled=true;try{S.adm=await api('admAdminSet',{phone:d.admdel,on:false});haptic('ok');toast('Olib tashlandi');render()}catch(er){toast(er.message);b.disabled=false}return}
   if(d.smstab){S.smsTab=d.smstab;render();return}
   if(d.smspair){smsPairSheet();return}
   if(d.smsapk){const u=S.smsMe&&S.smsMe.apk;try{tg.openLink(u)}catch(er){window.open(u,'_blank')}return}
